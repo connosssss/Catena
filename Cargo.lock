@@ -56,6 +56,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "catena-core"
+version = "0.1.0"
+dependencies = [
+ "calamine",
+ "roxmltree",
+ "serde",
+ "serde_bytes",
+ "zip",
+]
+
+[[package]]
+name = "catena-wasm"
+version = "0.1.0"
+dependencies = [
+ "catena-core",
+ "serde-wasm-bindgen",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "cfb"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -266,26 +286,6 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
-]
-
-[[package]]
-name = "notebook-core"
-version = "0.1.0"
-dependencies = [
- "calamine",
- "roxmltree",
- "serde",
- "serde_bytes",
- "zip",
-]
-
-[[package]]
-name = "notebook-wasm"
-version = "0.1.0"
-dependencies = [
- "notebook-core",
- "serde-wasm-bindgen",
- "wasm-bindgen",
 ]
 
 [[package]]

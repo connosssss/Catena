@@ -1,5 +1,5 @@
 [package]
-name = "notebook-wasm"
+name = "catena-wasm"
 version = "0.1.0"
 edition = "2024"
 
@@ -7,7 +7,7 @@ edition = "2024"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-notebook-core = { path = "../core" }
+catena-core = { path = "../core" }
 serde-wasm-bindgen = "0.6"
 wasm-bindgen = "0.2.130"
 

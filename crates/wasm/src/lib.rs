@@ -1,4 +1,4 @@
-use notebook_core::{chunk, office, pdf, plain, sheet, vault};
+use catena_core::{chunk, office, pdf, plain, sheet, vault};
 use serde_wasm_bindgen::{from_value, to_value};
 use wasm_bindgen::prelude::*;
 

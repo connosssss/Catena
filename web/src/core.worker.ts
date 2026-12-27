@@ -1,4 +1,4 @@
-import init, * as core from './wasm/notebook_wasm';
+import init, * as core from './wasm/catena_wasm';
 
 const ready = init();
 

@@ -119,6 +119,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "catena-api"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64",
+ "futures-util",
+ "getrandom",
+ "hmac",
+ "jsonwebtoken",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio-postgres",
+ "tower-service",
+ "uuid",
+ "worker",
+ "worker-macros",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -729,26 +749,6 @@ name = "mime"
 version = "0.3.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d5848f5a9e8117cf94f2f90faac24a87ff81600ff8628c1e3deaab572e76bfa1"
-
-[[package]]
-name = "notebook-api"
-version = "0.1.0"
-dependencies = [
- "axum",
- "base64",
- "futures-util",
- "getrandom",
- "hmac",
- "jsonwebtoken",
- "serde",
- "serde_json",
- "sha2",
- "tokio-postgres",
- "tower-service",
- "uuid",
- "worker",
- "worker-macros",
-]
 
 [[package]]
 name = "num-traits"
