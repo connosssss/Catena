@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorText } from './api';
 import { CoursePage, type Course, type CourseView } from './CoursePage';
-import { ErrorMessage, HeaderLink, Icon, Page, Title } from './ui';
+import { ErrorMessage, Field, FieldButton, HeaderLink, Icon, Page, RowLink, Title } from './ui';
 
 export function Courses({ openId, view }: { openId?: string; view: CourseView }) {
   const [courses, setCourses] = useState<Course[]>();
@@ -60,13 +60,11 @@ export function Courses({ openId, view }: { openId?: string; view: CourseView })
       <ul className="mt-2 grid gap-2">
         {courses.map((course) => (
           <li key={course.id}>
-            <a
+            <RowLink
               href={`#/courses/${course.id}`}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 rounded-md bg-heading/7 px-4 py-4 hover:bg-heading/12"
-            >
-              <span className="min-w-0 text-lg wrap-anywhere font-medium text-heading">{course.name}</span>
-              <CourseDetails course={course} />
-            </a>
+              name={course.name}
+              detail={[course.code, course.term].filter(Boolean).join(', ')}
+            />
           </li>
         ))}
       </ul>
@@ -103,35 +101,22 @@ function NewCourse({
 
   return (
     <form className="grid gap-2" onSubmit={submit}>
-      <div className="flex items-center gap-2 rounded-xl border border-line bg-page p-2 focus-within:border-body">
-        <input
-          aria-label="Course name"
-          placeholder="Add a course"
-          className="min-w-0 flex-1 px-2 py-1.5 text-heading outline-none placeholder:text-body"
-          maxLength={200}
-          autoComplete="off"
-          required
-          autoFocus={isFirst}
-          readOnly={busy}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button
-          type="submit"
-          aria-label="Add course"
-          title="Add course"
-          disabled={busy || !name.trim()}
-          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-heading text-page hover:opacity-90 disabled:cursor-default disabled:bg-heading/10 disabled:text-body disabled:hover:opacity-100"
-        >
+      <Field
+        label="Course name"
+        placeholder="Add a course"
+        maxLength={200}
+        autoComplete="off"
+        required
+        autoFocus={isFirst}
+        readOnly={busy}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      >
+        <FieldButton aria-label="Add course" title="Add course" disabled={busy || !name.trim()}>
           <Icon name="add" />
-        </button>
-      </div>
+        </FieldButton>
+      </Field>
       {error && <ErrorMessage>{error}</ErrorMessage>}
     </form>
   );
-}
-
-function CourseDetails({ course }: { course: Course }) {
-  const details = [course.code, course.term].filter(Boolean).join(', ');
-  return details && <span className="min-w-0 text-sm wrap-anywhere">{details}</span>;
 }

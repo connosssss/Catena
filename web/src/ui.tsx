@@ -62,15 +62,59 @@ export function Button({ variant = 'primary', ...props }: ButtonProps) {
   )
 }
 
-export function Field({ label, ...props }: ComponentProps<'input'> & { label: string }) {
+export function Field({ label, children, ...props }: ComponentProps<'input'> & { label: string }) {
   return (
-    <label className="grid gap-1">
-      {label}
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-page p-2 focus-within:border-body">
       <input
-        className="w-full rounded-md border border-line px-3 py-2.5 text-heading"
+        aria-label={label}
+        placeholder={label}
+        className="min-w-0 flex-1 px-2 py-1.5 text-heading outline-none placeholder:text-body autofill:bg-clip-text"
         {...props}
       />
-    </label>
+      {children}
+    </div>
+  )
+}
+
+export function FieldButton(props: ComponentProps<'button'>) {
+  return (
+    <button
+      type="submit"
+      className="grid h-9 min-w-9 shrink-0 cursor-pointer place-items-center rounded-lg bg-heading text-page hover:opacity-90 disabled:cursor-default disabled:bg-heading/10 disabled:text-body disabled:hover:opacity-100"
+      {...props}
+    />
+  )
+}
+
+const rowStyle =
+  'flex w-full flex-wrap items-baseline justify-between gap-x-4 rounded-md bg-heading/7 px-4 py-4 text-left'
+const rowHoverStyle = 'cursor-pointer hover:bg-heading/12 disabled:cursor-default'
+const rowNameStyle = 'min-w-0 text-lg wrap-anywhere font-medium text-heading'
+const rowDetailStyle = 'min-w-0 text-sm wrap-anywhere'
+
+export function RowLink({ name, detail, ...props }: ComponentProps<'a'> & { name: string; detail?: string }) {
+  return (
+    <a className={`${rowStyle} ${rowHoverStyle}`} {...props}>
+      <span className={rowNameStyle}>{name}</span>
+      {detail && <span className={rowDetailStyle}>{detail}</span>}
+    </a>
+  )
+}
+
+export function RowButton({ children, ...props }: ComponentProps<'button'>) {
+  return (
+    <button type="button" className={`${rowStyle} ${rowHoverStyle}`} {...props}>
+      <span className={rowNameStyle}>{children}</span>
+    </button>
+  )
+}
+
+export function RowDetail({ name, detail }: { name: string; detail: string }) {
+  return (
+    <div className={rowStyle}>
+      <dt className={rowNameStyle}>{name}</dt>
+      <dd className={rowDetailStyle}>{detail}</dd>
+    </div>
   )
 }
 

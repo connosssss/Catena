@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch, authClient } from './auth';
-import { Button, ErrorMessage, Page, Title } from './ui';
+import { ErrorMessage, Page, RowButton, RowDetail, Title } from './ui';
 
 type ApiUser = { id: string; email: string; name: string; emailVerified: boolean };
 
@@ -29,29 +29,20 @@ export function Account() {
   }, [])
 
   return (
-    <Page back={{ label: 'All courses', href: '#' }}>
+    <Page plain back={{ label: 'All courses', href: '#' }}>
       <Title>Account</Title>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!user && !error && <p>Checking with the API…</p>}
       {user && (
-        <dl className="mt-2 grid gap-4">
-          <Detail label="Name" value={user.name} />
-          <Detail label="Email" value={user.email} />
-          <Detail label="Email verified" value={user.emailVerified ? 'Yes' : 'No'} />
+        <dl className="grid gap-2">
+          <RowDetail name="Name" detail={user.name} />
+          <RowDetail name="Email" detail={user.email} />
+          <RowDetail name="Email verified" detail={user.emailVerified ? 'Yes' : 'No'} />
         </dl>
       )}
-      <div className="mt-4 justify-self-start">
-        <Button variant="secondary" onClick={() => authClient.signOut()}>Sign out</Button>
+      <div className="mt-4">
+        <RowButton onClick={() => authClient.signOut()}>Sign out</RowButton>
       </div>
     </Page>
-  )
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm">{label}</dt>
-      <dd className="wrap-anywhere text-heading">{value}</dd>
-    </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { authClient } from './auth';
-import { Button, ErrorMessage, Field, Page, Title } from './ui';
+import { ErrorMessage, Field, FieldButton, Page, RowButton, Title } from './ui';
 
 export function SignIn() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -30,28 +30,26 @@ export function SignIn() {
   }
 
   return (
-    <Page>
-      <div className="mx-auto grid w-full max-w-sm gap-4 sm:pt-[8vh]">
-        <Title>{isSignUp ? 'Create account' : 'Sign in'}</Title>
-        <form className="grid gap-4" onSubmit={submit}>
-          {isSignUp && <Field label="Name" name="name" autoComplete="name" required />}
-          <Field label="Email" name="email" type="email" required />
-        
-          <Field
-            label="Password"
-            name="password"
-            type="password"
-            minLength={isSignUp ? 8 : undefined}
-            required
-          />
-          {error && <ErrorMessage>{error}</ErrorMessage>}
-          <Button type="submit" disabled={busy}>
-            {isSignUp ? 'Create account' : 'Sign in'}
-          </Button>
-        </form>
-      
-        <Button
-          variant="secondary"
+    <Page plain>
+      <Title>{isSignUp ? 'Create account' : 'Sign in'}</Title>
+      <form className="grid gap-2" onSubmit={submit}>
+        {isSignUp && <Field label="Name" name="name" autoComplete="name" required />}
+        <Field label="Email" name="email" type="email" required />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          minLength={isSignUp ? 8 : undefined}
+          required
+        >
+          <FieldButton disabled={busy}>
+            <span className="px-3">{isSignUp ? 'Create account' : 'Sign in'}</span>
+          </FieldButton>
+        </Field>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+      </form>
+      <div className="mt-2 grid gap-2">
+        <RowButton
           disabled={busy}
           onClick={() =>
             run(() =>
@@ -63,18 +61,15 @@ export function SignIn() {
           }
         >
           Continue with Google
-        </Button>
-      
-        <Button
-          variant="link"
+        </RowButton>
+        <RowButton
           onClick={() => {
             setIsSignUp(!isSignUp)
             setError('')
           }}
         >
-        
           {isSignUp ? 'Sign in' : 'Create an account'}
-        </Button>
+        </RowButton>
       </div>
     </Page>
   )

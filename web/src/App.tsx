@@ -11,7 +11,7 @@ export default function App() {
   const { data, isPending } = authClient.useSession()
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash)
 
-  if (isPending) return <Page plain={!hash}><p>Loading…</p></Page>
+  if (isPending) return <Page plain={!hash || hash === '#/account'}><p>Loading…</p></Page>
   if (!data) return <SignIn />
   if (hash === '#/account') return <Account key={data.user.id} />
 
