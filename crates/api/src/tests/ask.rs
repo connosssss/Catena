@@ -1,5 +1,5 @@
 use crate::{
-    ask::{note_title, passage_text, prompt, Exchange, Passage},
+    ask::{note_title, passage_text, prompt, Ask, Depth, Exchange, Passage},
     pick::Plan,
 };
 
@@ -28,7 +28,7 @@ fn turns(prompt: &serde_json::Value) -> Vec<(&str, &str)> {
 #[test]
 fn the_new_question_comes_last_with_its_passages() {
     let history = [Exchange { question: "What is ATP?".into(), answer: "Energy".into() }];
-    let prompt = prompt(&history, "[1] Notes\nATP\n\n", "Why?", &plan("Why?", false));
+    let prompt = prompt(&history, "[1] Notes\nATP\n\n", "Why?", &plan("Why?", false), Depth::Standard);
     assert_eq!(
         turns(&prompt),
         [
@@ -41,7 +41,8 @@ fn the_new_question_comes_last_with_its_passages() {
 
 #[test]
 fn a_question_that_leans_on_the_conversation_is_spelled_out() {
-    let prompt = prompt(&[], "", "Why?", &plan("Why does ATP hold energy?", false));
+    let plan = plan("Why does ATP hold energy?", false);
+    let prompt = prompt(&[], "", "Why?", &plan, Depth::Standard);
     assert_eq!(
         turns(&prompt),
         [("user", "Passages:\n\nNone were found.\n\nQuestion: Why?\nIn full: Why does ATP hold energy?")]
@@ -50,9 +51,42 @@ fn a_question_that_leans_on_the_conversation_is_spelled_out() {
 
 #[test]
 fn a_problem_comes_with_the_rules_for_writing_one() {
-    let prompt = prompt(&[], "", "Quiz me", &plan("Quiz me", true));
+    let prompt = prompt(&[], "", "Quiz me", &plan("Quiz me", true), Depth::Standard);
     let (_, asked) = turns(&prompt)[0];
     assert!(asked.contains("Question: Quiz me\n\nThe student wants a problem"), "{asked}");
+}
+
+#[test]
+fn depth_sets_the_thinking_and_the_rules() {
+    let asked = |depth| {
+        let prompt = prompt(&[], "", "Quiz me", &plan("Quiz me", true), depth);
+        let thinking = prompt["generationConfig"]["thinkingConfig"]["thinkingLevel"].clone();
+        (thinking, turns(&prompt)[0].1.to_string())
+    };
+    let (thinking, standard) = asked(Depth::Standard);
+    assert_eq!(thinking, "low");
+    assert!(!standard.contains("The student chose"), "{standard}");
+
+    for (depth, level, rules) in [
+        (Depth::Quick, "minimal", "\n\nThe student chose a quick answer"),
+        (Depth::Thorough, "medium", "\n\nThe student chose a thorough answer"),
+        (Depth::Deep, "high", "\n\nThe student chose the deepest answer"),
+    ] {
+        let (thinking, text) = asked(depth);
+        assert_eq!(thinking, level);
+        assert!(text.strip_prefix(&standard).unwrap().starts_with(rules), "{text}");
+    }
+}
+
+#[test]
+fn questions_without_a_depth_are_answered_as_before() {
+    let ask = |depth: &str| {
+        let id = "00000000-0000-0000-0000-000000000001";
+        serde_json::from_str::<Ask>(&format!(r#"{{"conversationId":"{id}","question":"Why?"{depth}}}"#))
+    };
+    assert_eq!(ask("").unwrap().depth, Depth::Standard);
+    assert_eq!(ask(r#","depth":"deep""#).unwrap().depth, Depth::Deep);
+    assert!(ask(r#","depth":"endless""#).is_err());
 }
 
 #[test]

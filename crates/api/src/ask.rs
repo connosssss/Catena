@@ -24,7 +24,6 @@ use crate::{
     sources::{full_path, own_course},
 };
 
-const MATCHES_EACH: i64 = 4;
 const CANDIDATES: i64 = 20;
 const PICKED_CHARS: i64 = 60_000;
 const REMEMBERED: i64 = 6;
@@ -69,11 +68,72 @@ The student wants a problem, not an explanation of the subject. After the status
 - Then give the problem, and then solve it step by step with correct numbers.
 - For a quiz, or when the student wants to try it first, leave the solution and the answer out and ask for theirs. A quiz has 3 questions, unless the student wants another number.";
 
+const QUICK_RULES: &str = "
+
+The student chose a quick answer:
+- Give only what the question needs, in a few sentences or one short list. Leave out background, extra examples and side facts.
+- Keep the status line, the passage numbers, and every step or formula the answer would be wrong or unclear without.";
+
+const THOROUGH_RULES: &str = "
+
+The student chose a thorough answer:
+- Explain how and why, not only what, and take each part of the question in turn.
+- Use every passage that helps, not just the first one that answers it, and include the conditions, exceptions and examples they give.
+- Give exactly the kind of thing the student asked for. More detail never means repeating yourself or leaving the subject of the question.";
+
+const DEEP_RULES: &str = "
+
+The student chose the deepest answer and is happy to wait for it:
+- When the student asks a question, open with the direct answer in a sentence or two. Then build one explanation up from the ideas it depends on, say how and why at each step, and work in the conditions, exceptions and examples that every helpful passage gives. Where passages disagree, say so.
+- Work every calculation and derivation out in full. Check each result and passage number silently, and never list or review the passages or describe how you prepared the answer.
+- When it fits what was asked, end with the mistakes students often make on this.
+- Give exactly the kind of thing the student asked for. More detail never means repeating yourself or leaving the subject of the question.";
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Depth {
+    Quick,
+    #[default]
+    Standard,
+    Thorough,
+    Deep,
+}
+
+impl Depth {
+    fn thinking(self) -> &'static str {
+        match self {
+            Depth::Quick => "minimal",
+            Depth::Standard => "low",
+            Depth::Thorough => "medium",
+            Depth::Deep => "high",
+        }
+    }
+
+    fn matches_each(self) -> i64 {
+        match self {
+            Depth::Quick | Depth::Standard => 4,
+            Depth::Thorough => 6,
+            Depth::Deep => 8,
+        }
+    }
+
+    fn rules(self) -> &'static str {
+        match self {
+            Depth::Quick => QUICK_RULES,
+            Depth::Standard => "",
+            Depth::Thorough => THOROUGH_RULES,
+            Depth::Deep => DEEP_RULES,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Ask {
     conversation_id: Uuid,
     question: String,
+    #[serde(default)]
+    pub(crate) depth: Depth,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -116,10 +176,12 @@ pub async fn ask(
     let files = pick::course_files(&db, &course_id).await?;
     let plan = SendFuture::new(pick::plan(&env, &files, &history, &question)).await;
     let meanings = SendFuture::new(llm::embed_searches(&env, &plan.searches)).await;
+    let matches = ask.depth.matches_each() * plan.searches.len().max(2) as i64;
     let (passages, material) =
-        find_passages(&db, &course_id, &plan.searches, meanings.as_deref(), &plan.files).await?;
+        find_passages(&db, &course_id, &plan.searches, meanings.as_deref(), &plan.files, matches)
+            .await?;
 
-    let body = prompt(&history, &material, &question, &plan).to_string();
+    let body = prompt(&history, &material, &question, &plan, ask.depth).to_string();
     let reply = SendFuture::new(llm::stream(&env, body)).await?;
     let first = Bytes::from(format!("data: {}\n\n", json!({ "passages": passages })));
     let body = Body::from_stream(once(ready(Ok(first))).chain(reply));
@@ -296,8 +358,8 @@ async fn find_passages(
     searches: &[String],
     meanings: Option<&str>,
     picked: &[Uuid],
+    matches: i64,
 ) -> Result<(Vec<Passage>, String), ApiError> {
-    let matches = MATCHES_EACH * searches.len().max(2) as i64;
     let chars_each = PICKED_CHARS / picked.len().max(1) as i64;
     let rows = db
         .query(
@@ -420,7 +482,13 @@ pub(crate) fn passage_text(
     format!("[{number}] {path}{heading}{unsure}\n{content}\n\n")
 }
 
-pub(crate) fn prompt(history: &[Exchange], material: &str, question: &str, plan: &Plan) -> Value {
+pub(crate) fn prompt(
+    history: &[Exchange],
+    material: &str,
+    question: &str,
+    plan: &Plan,
+    depth: Depth,
+) -> Value {
     let turn = |role: &str, text: &str| json!({ "role": role, "parts": [{ "text": text }] });
     let material = if material.is_empty() { "None were found.\n\n" } else { material };
     let mut contents: Vec<Value> = history
@@ -434,10 +502,11 @@ pub(crate) fn prompt(history: &[Exchange], material: &str, question: &str, plan:
     if plan.wants_problem {
         asked.push_str(PROBLEM_RULES);
     }
+    asked.push_str(depth.rules());
     contents.push(turn("user", &asked));
     json!({
         "systemInstruction": { "parts": [{ "text": INSTRUCTIONS }] },
         "contents": contents,
-        "generationConfig": { "thinkingConfig": { "thinkingLevel": "low" } },
+        "generationConfig": { "thinkingConfig": { "thinkingLevel": depth.thinking() } },
     })
 }

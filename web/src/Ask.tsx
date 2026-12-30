@@ -12,6 +12,17 @@ type Event = {
   }[];
 };
 
+const depthKey = 'answerDepth';
+
+const depths = [
+  { id: 'quick', label: 'Quick', detail: 'Short and straight to the point' },
+  { id: 'standard', label: 'Standard', detail: 'A balanced answer' },
+  { id: 'thorough', label: 'Thorough', detail: 'Reads more of your files and explains more' },
+  { id: 'deep', label: 'Deep', detail: 'Takes the longest and covers the most' },
+] as const;
+
+type Depth = (typeof depths)[number]['id'];
+
 export default function Ask({
   courseId,
   conversationId,
@@ -28,6 +39,7 @@ export default function Ask({
   const [saved, setSaved] = useState(false);
   const [reply, setReply] = useState<Message>();
   const [typed, setTyped] = useState('');
+  const [depth, setDepth] = useState(loadDepth);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
@@ -66,7 +78,7 @@ export default function Ask({
     setReply({ question, answer: '', passages: [] });
 
     try {
-      const message = await askQuestion(courseId, conversationId, question, setReply);
+      const message = await askQuestion(courseId, conversationId, question, depth, setReply);
       setMessages((messages) => [...(messages ?? []), message]);
       setReply(undefined);
       isAnswered = true;
@@ -81,6 +93,11 @@ export default function Ask({
     } finally {
       setBusy(false);
     }
+  }
+
+  function changeDepth(depth: Depth) {
+    localStorage.setItem(depthKey, depth);
+    setDepth(depth);
   }
 
   function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -141,10 +158,40 @@ export default function Ask({
               <Icon name="send" />
             </button>
           </div>
+          <DepthSlider depth={depth} onChange={changeDepth} />
         </form>
       )}
     </div>
   );
+}
+
+function DepthSlider({ depth, onChange }: { depth: Depth; onChange: (depth: Depth) => void }) {
+  const place = depths.findIndex(({ id }) => id === depth);
+  const { label, detail } = depths[place];
+
+  return (
+    <label className="mt-2 flex flex-wrap items-center gap-x-3 px-2 text-sm">
+      Answer depth
+      <input
+        type="range"
+        className="w-28 cursor-pointer accent-accent"
+        min={0}
+        max={depths.length - 1}
+        step={1}
+        value={place}
+        aria-label="Answer depth"
+        aria-valuetext={`${label}. ${detail}`}
+        onChange={(event) => onChange(depths[event.target.valueAsNumber].id)}
+      />
+      <span className="text-heading">{label}</span>
+      <span className="max-sm:hidden">{detail}</span>
+    </label>
+  );
+}
+
+function loadDepth(): Depth {
+  const saved = localStorage.getItem(depthKey);
+  return depths.find(({ id }) => id === saved)?.id ?? 'standard';
 }
 
 function SaveNote({
@@ -190,9 +237,14 @@ async function askQuestion(
   courseId: string,
   conversationId: string,
   question: string,
+  depth: Depth,
   onChange: (message: Message) => void,
 ): Promise<Message> {
-  const response = await request(`/api/courses/${courseId}/ask`, 'POST', { conversationId, question });
+  const response = await request(`/api/courses/${courseId}/ask`, 'POST', {
+    conversationId,
+    question,
+    depth,
+  });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let message: Message = { question, answer: '', passages: [] };
   let finishReason: string | undefined;
