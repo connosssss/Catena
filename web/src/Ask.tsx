@@ -170,23 +170,40 @@ function DepthSlider({ depth, onChange }: { depth: Depth; onChange: (depth: Dept
   const { label, detail } = depths[place];
 
   return (
-    <label className="mt-2 flex flex-wrap items-center gap-x-3 px-2 text-sm">
+    <label title={detail} className="mt-2 flex w-fit cursor-pointer items-center gap-3 px-4.25 text-sm">
       Answer depth
-      <input
-        type="range"
-        className="w-28 cursor-pointer accent-accent"
-        min={0}
-        max={depths.length - 1}
-        step={1}
-        value={place}
-        aria-label="Answer depth"
-        aria-valuetext={`${label}. ${detail}`}
-        onChange={(event) => onChange(depths[event.target.valueAsNumber].id)}
-      />
+      <span className="relative flex w-28 items-center justify-between rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+        <span aria-hidden className="absolute inset-x-2 h-0.5 bg-line">
+          <span
+            className="block h-full bg-heading"
+            style={{ width: `${(place / (depths.length - 1)) * 100}%` }}
+          />
+        </span>
+        {depths.map(({ id }, index) => (
+          <span key={id} aria-hidden className="relative grid size-4 place-items-center">
+            <span className={`rounded-full ${dotStyle(index - place)}`} />
+          </span>
+        ))}
+        <input
+          type="range"
+          className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+          min={0}
+          max={depths.length - 1}
+          step={1}
+          value={place}
+          aria-label="Answer depth"
+          aria-valuetext={`${label}. ${detail}`}
+          onChange={(event) => onChange(depths[event.target.valueAsNumber].id)}
+        />
+      </span>
       <span className="text-heading">{label}</span>
-      <span className="max-sm:hidden">{detail}</span>
     </label>
   );
+}
+
+function dotStyle(distance: number) {
+  if (distance === 0) return 'size-3.5 bg-heading';
+  return distance < 0 ? 'size-2 bg-heading' : 'size-2 border-2 border-body bg-page';
 }
 
 function loadDepth(): Depth {
